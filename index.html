@@ -1,5 +1,6 @@
 <html>
 <head>
+<meta charset="UTF-8">
 <style>
        body
 	   {
@@ -1657,6 +1658,102 @@ margin-left:90px;
 
 
 
+
+/* ===========================
+   LOGIN / SIGN UP BOX
+   =========================== */
+
+#loginbox
+{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    z-index:1000;
+    background:rgba(0,0,0,0.45);
+    justify-content:center;
+    align-items:center;
+}
+
+.logincard
+{
+    position:relative;
+    width:380px;
+    max-width:92%;
+    background:#ffffff;
+    padding:28px;
+    border-radius:25px;
+    border:1px solid #f0e5e8;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+    box-shadow:
+        0 20px 40px rgba(0,0,0,0.15),
+        0 5px 15px rgba(255,45,85,0.08);
+}
+
+.logincard h2
+{
+    margin:0 0 6px;
+    color:#ff2d55;
+}
+
+.loginmsg
+{
+    margin:0 0 22px;
+    color:#777;
+    font-size:14px;
+}
+
+.loginclose
+{
+    position:absolute;
+    right:22px;
+    top:18px;
+    font-size:20px;
+    color:#999;
+    cursor:pointer;
+}
+
+.loginerror
+{
+    min-height:18px;
+    margin-bottom:10px;
+    color:#e23744;
+    font-size:13px;
+    font-weight:600;
+}
+
+#loginsubmit
+{
+    width:100%;
+    padding:14px;
+    border:none;
+    border-radius:14px;
+    cursor:pointer;
+    color:white;
+    font-size:16px;
+    font-weight:600;
+    background:linear-gradient(
+        135deg,
+        #ff5f6d,
+        #ff2d55,
+        #c9184a
+    );
+    box-shadow:0 10px 25px rgba(255,45,85,0.35);
+}
+
+.loginswitch
+{
+    margin-top:18px;
+    text-align:center;
+    color:#ff2d55;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+}
+
 @media (max-width: 768px) {
 
   /* ---------- NAVBAR ---------- */
@@ -1985,6 +2082,8 @@ margin-left:90px;
 	  let selecteditems = [ ]; 
      let itemlist =0;
 	   let s= "";
+    let backm = 5;      // 5 = menu is open, 6 = cart is open
+    let authmode = "login";
     let restrauarr =
 	 [
       "The Golden Spoon",
@@ -2199,31 +2298,294 @@ let cuisinedesc = [
     function paidf()
 	{
 	    alert("order successfull");
-		document.getElementById("upiBox").style.display ="none";
-		document.getElementById("upiBox").style.display ="none";
-		document.getElementById("billwrapper").style.display ="none";
-		document.getElementById("table01").style.display ="none";
-		document.getElementById("billcardid").style.display ="none";
-		
-		//making all restaurents visible
-		
-		for( i=0;i<9;i++)
-		{
-		   document.getElementById("r"+i).style.display ="block";
-		}
-		itemlist =0;
-		 s= "";
-		
-		document.getElementById("menuitems").style.display ="block";
-	
-		
+
+		// back to the default look with an empty cart
+		document.getElementById("tx1").value ="";
+		gohome();
 	}
 
-    
+	// ======================= back to the first page (after payment, logout and search) =======================
+	function gohome()
+	{
+	    // empty the cart and put the menu cards back the way they were
+	    for(let i=0;i<7;i++)
+		{
+		    document.getElementById("lblqty"+i).innerHTML = 0;
+			document.getElementById("addbtn"+i).style.display ="";
+			document.getElementById("fdesc"+i).style.display ="";
+			document.getElementById("fname"+i).style.marginLeft ="";
+			document.getElementById("d"+i).style.cssText ="";
+			document.getElementById("foodprice"+i).style.cssText ="";
+		}
+		selecteditems = [ ];
+		itemlist = 0;
+		s = "";
+		backm = 5;
+
+		// clear the delivery form
+		document.getElementById("name").value ="";
+		document.getElementById("phone").value ="";
+		document.getElementById("address").value ="";
+		document.getElementById("instruction").value ="";
+
+		document.getElementById("hhh").style.display ="";
+		document.getElementById("billwrapper").style.height ="";
+		document.getElementById("menuitems").style.marginTop ="210px";
+		document.getElementById("bannerid").style.display ="";
+
+		// show all restaurants and food items again
+		for(let i=0;i<17;i++)
+		{
+		    document.getElementById("r"+i).style.display ="";
+		}
+		rowsdefault();
+		defaultlook();
+		bill();
+	}
+
+	function rowsdefault()
+	{
+	    for(let i=0;i<3;i++)
+		{
+		    document.getElementById("grid"+i).style.display ="";
+		}
+		document.getElementById("food1").style.display ="";
+		document.getElementById("food2").style.display ="";
+		document.getElementById("noresult").style.display ="none";
+	}
+
+	// ======================= search bar =======================
+	function hidediv()
+	{
+	    let t = document.getElementById("tx1").value.toLowerCase().trim();
+
+		// searching from a menu or the cart takes the customer back to the first page
+		if(document.getElementById("menuitems").style.display !== "none")
+		{
+		    gohome();
+		}
+
+		if(t === "")
+		{
+		    for(let i=0;i<17;i++)
+			{
+			    document.getElementById("r"+i).style.display ="";
+			}
+			rowsdefault();
+			document.getElementById("bannerid").style.display ="";
+			return;
+		}
+
+		// only the restaurants are shown while searching
+		document.getElementById("bannerid").style.display ="none";
+		document.getElementById("food1").style.display ="none";
+		document.getElementById("food2").style.display ="none";
+
+		let words = t.split(" ");
+		let found = 0;
+
+		for(let i=0;i<9;i++)
+		{
+		    let card = document.getElementById("r"+i);
+
+			// restaurant name + cuisine + area + all dishes of that restaurant
+			let text = (
+			    card.querySelector(".name").textContent + " " +
+				card.querySelector(".cuisine").firstChild.textContent + " " +
+				card.querySelector(".location").textContent + " " +
+				foodname[i].join(" ")
+			).toLowerCase();
+
+			let ok = true;
+			for(let w=0;w<words.length;w++)
+			{
+			    if(text.indexOf(words[w]) === -1)
+				{
+				    ok = false;
+				}
+			}
+
+			if(ok)
+			{
+			    card.style.display ="";
+				found++;
+			}
+			else
+			{
+			    card.style.display ="none";
+			}
+		}
+
+		// hide a row completely when none of its restaurants match
+		for(let g=0;g<3;g++)
+		{
+		    let any = false;
+			for(let k=g*3;k<g*3+3;k++)
+			{
+			    if(document.getElementById("r"+k).style.display !== "none")
+				{
+				    any = true;
+				}
+			}
+			document.getElementById("grid"+g).style.display = any ? "" : "none";
+		}
+
+		document.getElementById("noresult").style.display = found === 0 ? "block" : "none";
+	}
+
+	// ======================= login and sign up (saved in the browser) =======================
+	function isloggedin()
+	{
+	    return localStorage.getItem("biterushUser") !== null;
+	}
+
+	// sets the navbar buttons
+	function showauth()
+	{
+	    if(isloggedin())
+		{
+		    let user = JSON.parse(localStorage.getItem("biterushUser"));
+			document.getElementById("signinbtn").textContent = "Logout";
+			document.getElementById("loginbtnn").textContent = "Hi, " + user.name.split(" ")[0];
+		}
+		else
+		{
+		    document.getElementById("signinbtn").textContent = "Sign Up";
+			document.getElementById("loginbtnn").textContent = "Login";
+		}
+	}
+
+	function signupclick()
+	{
+	    if(isloggedin())
+		{
+		    logout();
+		}
+		else
+		{
+		    openbox("signup", "");
+		}
+	}
+
+	function loginclick()
+	{
+	    if(!isloggedin())
+		{
+		    openbox("login", "");
+		}
+	}
+
+	function openbox(mode, msg)
+	{
+	    authmode = mode;
+		document.getElementById("loginerror").textContent = "";
+
+		if(mode === "signup")
+		{
+		    document.getElementById("logintitle").textContent = "Create account";
+			document.getElementById("loginmsg").textContent = msg || "Sign up to start ordering";
+			document.getElementById("loginnamefield").style.display = "block";
+			document.getElementById("loginsubmit").textContent = "Sign Up";
+			document.getElementById("loginswitch").textContent = "Already have an account? Login";
+		}
+		else
+		{
+		    document.getElementById("logintitle").textContent = "Welcome back";
+			document.getElementById("loginmsg").textContent = msg || "Login to order your favourite food";
+			document.getElementById("loginnamefield").style.display = "none";
+			document.getElementById("loginsubmit").textContent = "Login";
+			document.getElementById("loginswitch").textContent = "New to BiteRush? Sign Up";
+		}
+		document.getElementById("loginbox").style.display = "flex";
+	}
+
+	function closebox()
+	{
+	    document.getElementById("loginbox").style.display = "none";
+		document.getElementById("loginname").value = "";
+		document.getElementById("loginemail").value = "";
+		document.getElementById("loginpass").value = "";
+	}
+
+	function switchbox()
+	{
+	    openbox(authmode === "login" ? "signup" : "login", "");
+	}
+
+	function submitbox()
+	{
+	    let name = document.getElementById("loginname").value.trim();
+		let email = document.getElementById("loginemail").value.trim().toLowerCase();
+		let pass = document.getElementById("loginpass").value;
+		let err = document.getElementById("loginerror");
+		let users = JSON.parse(localStorage.getItem("biterushUsers") || "[]");
+
+		if(!/^\S+@\S+\.\S+$/.test(email))
+		{
+		    err.textContent = "Please enter a valid email";
+			return;
+		}
+		if(pass.length < 6)
+		{
+		    err.textContent = "Password must be at least 6 characters";
+			return;
+		}
+
+		let user = null;
+
+		if(authmode === "signup")
+		{
+		    if(name === "")
+			{
+			    err.textContent = "Please enter your name";
+				return;
+			}
+			for(let i=0;i<users.length;i++)
+			{
+			    if(users[i].email === email)
+				{
+				    err.textContent = "This email is already registered, please login";
+					return;
+				}
+			}
+			user = { name: name, email: email, pass: pass };
+			users.push(user);
+			localStorage.setItem("biterushUsers", JSON.stringify(users));
+		}
+		else
+		{
+		    for(let i=0;i<users.length;i++)
+			{
+			    if(users[i].email === email && users[i].pass === pass)
+				{
+				    user = users[i];
+				}
+			}
+			if(user === null)
+			{
+			    err.textContent = "Wrong email or password";
+				return;
+			}
+		}
+
+		localStorage.setItem("biterushUser", JSON.stringify({ name: user.name, email: user.email }));
+		closebox();
+		showauth();
+	}
+
+	function logout()
+	{
+	    localStorage.removeItem("biterushUser");
+		document.getElementById("tx1").value ="";
+		gohome();
+		showauth();
+	}
+
 	  
     function itemselected(x)
 	{
 	    document.getElementById("bannerid").style.display="none";
+		   rowsdefault();
 	   let a = x;
 	   if(x<9)
 	   {
@@ -2255,9 +2617,6 @@ let cuisinedesc = [
 				document.getElementById("cusineid").innerHTML =cuisinedesc[i];
             }
 			 document.getElementById("menuitems").style.marginTop = "-200px";
-			 document.getElementById("hello").style.fontSize = "18px";
-			 document.getElementById("hello1").style.fontSize = "20px";
-			 document.getElementById("bottom").style.display = "none";
 			 
         }
     }
@@ -2281,7 +2640,11 @@ let cuisinedesc = [
 	
 	function showqty(n)
 {
- 
+  if(!isloggedin())
+  {
+      openbox("login", "Please login to add items to your cart");
+      return;
+  }
   document.getElementById("qtybox"+n).style.display="flex";
   document.getElementById("addbtn"+n).style.display="none";
   document.getElementById("billcardid").style.display="flex";
@@ -2320,6 +2683,10 @@ function decrease(n)
 
 function billingitems(a)
 {
+     if(!isloggedin())
+     {
+         return;
+     }
 	 let id = a;
      let index = parseInt(id);
      selecteditems[itemlist] = index;
@@ -2328,6 +2695,12 @@ function billingitems(a)
 
  function cartf()
 	{
+	     if(!isloggedin())
+		 {
+		     openbox("login", "Please login to view your cart");
+			 return;
+		 }
+		 backm = 6;
 	     for(i=0;i<7;i++)
              {
                  
@@ -2473,7 +2846,7 @@ function bill()
 
 function adddetails()
 {
-     for(i=0;i<=selecteditems.length;i++)
+     for(i=0;i<7;i++)
 	 {
 	     document.getElementById("d" +i).style.display ="none"; 
 	 }
@@ -2494,22 +2867,26 @@ function saveDelivery()
 		{
 		     document.getElementById("upiBox").style.display ="block";
 		}
+		else
+		{
+		     paidf();      // cash on delivery
+		}
 	}
 
 
 </script>
 </head>
-<body onload="defaultlook()">
+<body>
         <!--code for searchbar-->
 		<div class="searchbar" id = "searchbarid">
 		       <div class="logo"> Bite <span class="rush">Rush</span></div>
 		       <div class="searchb" id ="searchbid">
-                             <input onkeyup="hidediv()" type="text" placeholder="Search for restaurants, cuisine or a dish" class="searchf" id ="tx1" >
+                             <input oninput="hidediv()" type="text" placeholder="Search for restaurants, cuisine or a dish" class="searchf" id ="tx1" >
 		        </div> 
 		        <div > 
 		         <div class = "authbox" >
-                      <div class="loginbtn1" onclick="openLogin();" id="signinbtn" >   Sign In </div>
-			         <div class= "loginbtn" onclick="openLoginf();" id="loginbtnn">  Login </div>
+                      <div class="loginbtn1" onclick="signupclick()" id="signinbtn" >   Sign Up </div>
+			         <div class= "loginbtn" onclick="loginclick()" id="loginbtnn">  Login </div>
 			         <div class= "cartbtn" id ="cartid" onclick="bill(); cartf();">  <img src ="cart.png" height=60 ></div>
 			     </div >
 		   </div>
@@ -2523,7 +2900,7 @@ function saveDelivery()
 	  
 	   <div class="banner" id ="bannerid">
     <div class="slider">
-        <img src="banner1.png" alt="">
+        <img src="banner1.png" alt="" fetchpriority="high">
         <img src="banner2.png" alt="">
         <img src="banner3.png" alt="">
     </div>
@@ -2552,10 +2929,10 @@ function saveDelivery()
                    </div>
            
         <!-- code for restrau grid -->
-       <div class="restraugrid" style="margin-top:40px;" >
+       <div class="restraugrid" id="grid0" style="margin-top:40px;" >
 	   <!--restrau 01-->
 	       <div class ="restraucards" id ="r0" onclick="itemselected(0)"> 
-		   <img src ="r02.jpg">
+		   <img src="r02.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">The Golden Spoon</div>
@@ -2578,7 +2955,7 @@ function saveDelivery()
 		   </div>
 		   <!--restrau 02-->
 		 <div class ="restraucards" id="r1" onclick="itemselected(1)">
-		      <img src ="r04.jpg">
+		      <img src="r04.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">Aurum Dining</div>
@@ -2601,7 +2978,7 @@ function saveDelivery()
 		 </div>
 		 <!--restrau 03-->
 		 <div class ="restraucards" id="r2" onclick="itemselected(2)">
-		 <img src ="r03.jpg">
+		 <img src="r03.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">The Downtown Cafe</div>
@@ -2624,10 +3001,10 @@ function saveDelivery()
 		 </div>
 	 </div>
 	 <!--2nd row of restraus-->
-	  <div class="restraugrid" style="margin-top:60px"; >
+	  <div class="restraugrid" id="grid1" style="margin-top:60px"; >
 	   <!--restrau 04-->
 	       <div class ="restraucards" id="r3" onclick="itemselected(3)"> 
-		   <img src ="r06.jpg">
+		   <img src="r06.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">Crimson Table</div>
@@ -2650,7 +3027,7 @@ function saveDelivery()
 		   </div>
 		   <!--restrau 05-->
 		 <div class ="restraucards" id="r4" onclick="itemselected(4)">
-		      <img src ="r08.jpg">
+		      <img src="r08.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">Velvet Flame</div>
@@ -2673,7 +3050,7 @@ function saveDelivery()
 		 </div>
 		 <!--restrau 06-->
 		 <div class ="restraucards" id="r5" onclick="itemselected(5)">
-		 <img src ="r07.jpg">
+		 <img src="r07.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">The Ember House</div>
@@ -2697,10 +3074,10 @@ function saveDelivery()
 	 </div>
 	  
 	   <!--3rd row of restraus-->
-	  <div class="restraugrid" style="margin-top:60px"; >
+	  <div class="restraugrid" id="grid2" style="margin-top:60px"; >
 	   <!--restrau 07-->
 	       <div class ="restraucards" id="r6" onclick="itemselected(6)"> 
-		   <img src ="r10.jpg">
+		   <img src="r10.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">The Opal Lounge</div>
@@ -2723,7 +3100,7 @@ function saveDelivery()
 		   </div>
 		   <!--restrau 08-->
 		 <div class ="restraucards" id="r7" onclick="itemselected(7)">
-		      <img src ="r11.jpg">
+		      <img src="r11.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">Saffron Royale</div>
@@ -2746,7 +3123,7 @@ function saveDelivery()
 		 </div>
 		 <!--restrau 09-->
 		 <div class ="restraucards" id="r8" onclick="itemselected(8)">
-		 <img src ="r12.jpg">
+		 <img src="r12.jpg" loading="lazy" decoding="async">
 		   <div class="details">
 		       <div class="toprow">
 			    <div class="name">Velvet Orchid</div>
@@ -2770,11 +3147,12 @@ function saveDelivery()
 	 </div>
 	 
 	  
+	 <div id="noresult" style="display:none;text-align:center;font-size:20px;color:#888;margin:60px 0;">No restaurant or dish found</div>
 	 <!--items for food section-->
-	 <div class="foodsection" style="margin-top:60px">
+	 <div class="foodsection" id="food1" style="margin-top:60px">
 	       <!-- food item 01 -->
 		    <div class="fooditemcard" id="r9" onclick="itemselected(9)">
-		      <img src="pizza.jpg" >
+		      <img src="pizza.jpg" loading="lazy" decoding="async">
 			  <div class="fooddetails">
 			   <div class="fdname"> Margherita Supreme </div>
 			   <div class="cuisine" style="font-size:16px;"> Velvet Flame, Bistupur </div>
@@ -2787,7 +3165,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 02 -->
 		    <div class="fooditemcard"id="r10" onclick="itemselected(10)">
-		      <img src="masala_dosa.jpg" >
+		      <img src="masala_dosa.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname"> Masala Dosa </div>
 			   <div class="cuisine" style="font-size:16px;"> Crimson Table, Sakchi </div>
@@ -2800,7 +3178,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 03 -->
 		    <div class="fooditemcard" id="r11" onclick="itemselected(11)">
-		      <img src="momos.jpg" >
+		      <img src="momos.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname"> Chicken Momos </div>
 			   <div class="cuisine" style="font-size:16px;"> Velvet Flame, Bistupur </div>
@@ -2814,7 +3192,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 04 -->
 		   <div class="fooditemcard"id="r12" onclick="itemselected(12)">
-		      <img src="biryani.jpg" >
+		      <img src="biryani.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname"> Chicken Biryani </div>
 			   <div class="cuisine" style="font-size:16px;"> Aurum Dining, Bistupur</div>
@@ -2829,10 +3207,10 @@ function saveDelivery()
 	 
 	 <!--Sale items -->
 	 
-	  <div class="foodsection" style="margin-top:60px">
+	  <div class="foodsection" id="food2" style="margin-top:60px">
 	       <!-- food item 01 -->
 		     <div class="fooditemcard" id="r13" onclick="itemselected(13)">
-		      <img src="s01.jpg" >
+		      <img src="s01.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname">  Chicken Chowmein </div>
 			   <div class="cuisine" style="font-size:16px;"> Velvet Flame, Bistupur </div>
@@ -2845,7 +3223,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 02 -->
 		   <div class="fooditemcard" id="r14" onclick="itemselected(14)">
-		      <img src="s02.jpg" >
+		      <img src="s02.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname">BBQ Beast Burger</div>
 			   <div class="cuisine" style="font-size:16px;"> Aurum Dining, Bistupur</div>
@@ -2858,7 +3236,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 03 -->
 		   <div class="fooditemcard" id="r15" onclick="itemselected(15)">
-		      <img src="s03.jpg" >
+		      <img src="s03.jpg" loading="lazy" decoding="async">
 			  <div class="fooddetails">
 			   <div class="fdname"> Chole Bhature </div>
 			   <div class="cuisine" style="font-size:16px;"> Velvet Flame, Bistupur </div>
@@ -2871,7 +3249,7 @@ function saveDelivery()
 		   </div>
 		   <!-- food item 04 -->
 		   <div class="fooditemcard" id="r16" onclick="itemselected(16)">
-		      <img src="s04.jpg" >
+		      <img src="s04.jpg" loading="lazy" decoding="async">
 			    <div class="fooddetails">
 			   <div class="fdname">Belgian Choco Bliss</div>
 			   <div class="cuisine" style="font-size:16px;"> Crimson Table, Sakchi </div>
@@ -3349,5 +3727,39 @@ function saveDelivery()
 	 </div>
 	 
 	
+<!--login and sign up box-->
+<div id="loginbox">
+    <div class="logincard">
+        <span class="loginclose" onclick="closebox()">✕</span>
+        <h2 id="logintitle">Welcome back</h2>
+        <p class="loginmsg" id="loginmsg"></p>
+
+        <div class="field" id="loginnamefield">
+            <label>Full Name</label>
+            <input type="text" id="loginname">
+        </div>
+
+        <div class="field">
+            <label>Email</label>
+            <input type="text" id="loginemail" onkeydown="if(event.key==='Enter'){submitbox();}">
+        </div>
+
+        <div class="field">
+            <label>Password</label>
+            <input type="password" id="loginpass" onkeydown="if(event.key==='Enter'){submitbox();}">
+        </div>
+
+        <div class="loginerror" id="loginerror"></div>
+
+        <button id="loginsubmit" onclick="submitbox()">Login</button>
+        <div class="loginswitch" id="loginswitch" onclick="switchbox()">New to BiteRush? Sign Up</div>
+    </div>
+</div>
+
+<script>
+    defaultlook();
+    showauth();
+</script>
+
 </body>
 </html>
