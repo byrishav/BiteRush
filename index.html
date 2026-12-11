@@ -2304,6 +2304,37 @@ let cuisinedesc = [
 		gohome();
 	}
 
+	// ======================= Browse Menu: back from the cart to the same restaurant menu =======================
+	function backtomenu()
+	{
+	    // no restaurant was opened (cart opened from the first page)
+		if(s === "")
+		{
+		    gohome();
+			return;
+		}
+
+		for(let i=0;i<7;i++)
+		{
+			document.getElementById("fdesc"+i).style.display ="";
+			document.getElementById("fname"+i).style.marginLeft ="";
+			document.getElementById("d"+i).style.cssText ="";
+			document.getElementById("foodprice"+i).style.cssText ="";
+		}
+		backm = 5;
+
+		document.getElementById("billwrapper").style.display ="none";
+		document.getElementById("billwrapper").style.height ="";
+		document.getElementById("hhh").style.display ="";
+		document.getElementById("deliveryBox").style.display ="none";
+		document.getElementById("paymentBox").style.display ="none";
+		document.getElementById("upiBox").style.display ="none";
+
+		document.getElementById("selectedrestrau").style.display ="block";
+		document.getElementById("billcardid").style.display ="flex";
+		window.scrollTo(0,0);
+	}
+
 	// ======================= back to the first page (after payment, logout and search) =======================
 	function gohome()
 	{
@@ -2360,7 +2391,7 @@ let cuisinedesc = [
 	    let t = document.getElementById("tx1").value.toLowerCase().trim();
 
 		// searching from a menu or the cart takes the customer back to the first page
-		if(document.getElementById("menuitems").style.display !== "none")
+		if(document.getElementById("menuitems").style.display !== "none" || document.getElementById("billwrapper").style.display !== "none")
 		{
 		    gohome();
 		}
@@ -2701,6 +2732,7 @@ function billingitems(a)
 			 return;
 		 }
 		 backm = 6;
+		 document.getElementById("billcardid").style.display="none";
 	     for(i=0;i<7;i++)
              {
                  
@@ -3517,7 +3549,7 @@ function saveDelivery()
             <p>Add desserts, drinks or sides to your order.</p>
         </div>
 
-        <button id="exploreBtn">
+        <button id="exploreBtn" onclick="backtomenu()">
             Browse Menu
         </button>
     </div>
